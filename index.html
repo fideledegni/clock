@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7ff">
+  <title>J'apprends à lire l'heure</title>
+  <style>
+    :root {
+      --ink: #1e2942;
+      --muted: #64708a;
+      --blue: #3867d6;
+      --blue-dark: #234aab;
+      --blue-soft: #eaf0ff;
+      --yellow: #ffcf5a;
+      --green: #17845d;
+      --green-soft: #e6f7ef;
+      --red: #b94a48;
+      --red-soft: #fff0ef;
+      --paper: #ffffff;
+      --line: #e5eaf4;
+      --shadow: 0 14px 36px rgba(43, 62, 105, .09);
+      font-family: ui-rounded, "Trebuchet MS", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: linear-gradient(145deg, #f3f7ff 0%, #fffaf0 55%, #f5fbf8 100%);
+      min-height: 100vh;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; }
+    header { text-align: center; margin: 4px 0 24px; }
+    .eyebrow { color: var(--blue); font-size: .82rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    h1 { margin: 7px 0 8px; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.04em; }
+    header p { color: var(--muted); font-size: 1.08rem; margin: 0 auto; max-width: 650px; line-height: 1.5; }
+    .tabs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 24px 0; }
+    .tab {
+      border: 1px solid #dfe6f5; background: rgba(255,255,255,.78); color: #53617c;
+      border-radius: 999px; padding: 11px 18px; font-weight: 800; transition: .18s ease;
+    }
+    .tab:hover { transform: translateY(-1px); border-color: #b7c8f4; }
+    .tab.active { color: white; background: var(--blue); border-color: var(--blue); box-shadow: 0 7px 18px rgba(56,103,214,.22); }
+    .view { display: none; }
+    .view.active { display: block; }
+    .panel, .card { background: var(--paper); border: 1px solid rgba(220,228,242,.9); border-radius: 24px; box-shadow: var(--shadow); }
+    .panel { padding: clamp(18px, 3vw, 30px); }
+    .panel-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+    h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); margin: 0 0 6px; letter-spacing: -.025em; }
+    h3 { margin: 0 0 8px; font-size: 1.12rem; }
+    .sub { color: var(--muted); margin: 0; line-height: 1.5; }
+    .learn-grid { display: grid; grid-template-columns: minmax(270px, .95fr) minmax(320px, 1.05fr); gap: 25px; align-items: center; }
+    .clock-zone { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+    .clock-wrap { width: min(100%, 365px); position: relative; }
+    .clock { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 10px rgba(42,65,112,.08)); }
+    .clock-face { fill: #fff; stroke: #dce5f6; stroke-width: 4; }
+    .clock-tick { stroke: #9eacc7; stroke-width: 2.4; stroke-linecap: round; }
+    .clock-tick.major { stroke: #53678f; stroke-width: 4; }
+    .clock-number { fill: #263757; font-size: 17px; font-weight: 800; text-anchor: middle; dominant-baseline: middle; }
+    .hand-hour { stroke: #24395f; stroke-width: 9; stroke-linecap: round; }
+    .hand-minute { stroke: var(--blue); stroke-width: 6; stroke-linecap: round; }
+    .hand-center { fill: var(--yellow); stroke: #24395f; stroke-width: 3; }
+    .time-readout { text-align: center; margin-top: 8px; }
+    .time-readings { display: flex; justify-content: center; align-items: stretch; flex-wrap: wrap; gap: 9px; }
+    .time-reading { min-width: 150px; display: grid; align-content: center; gap: 3px; padding: 9px 13px; background: #f8faff; border: 1px solid #e5ebf7; border-radius: 14px; }
+    .time-reading > span { color: var(--muted); font-size: .73rem; font-weight: 850; letter-spacing: .05em; text-transform: uppercase; }
+    .digital { font-size: clamp(2rem, 5vw, 2.7rem); color: var(--blue-dark); font-weight: 900; letter-spacing: .035em; font-variant-numeric: tabular-nums; }
+    .digital-12 { color: #284f9e; font-size: clamp(1.25rem, 3.2vw, 1.65rem); font-weight: 900; font-variant-numeric: tabular-nums; }
+    .period { display: inline-flex; align-items: center; gap: 7px; background: var(--blue-soft); color: var(--blue-dark); border-radius: 999px; padding: 7px 13px; font-weight: 800; font-size: .95rem; margin-top: 8px; }
+    .period-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--yellow); }
+    .controls { display: grid; gap: 17px; }
+    .control-card { background: #f8faff; border: 1px solid #e8eef9; border-radius: 18px; padding: 16px; }
+    .control-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 9px; }
+    .control-head label { font-weight: 850; }
+    .value-pill { background: white; border: 1px solid #e0e7f4; border-radius: 9px; padding: 4px 9px; color: var(--blue-dark); font-weight: 900; min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+    input[type="range"] { accent-color: var(--blue); width: 100%; cursor: pointer; }
+    .range-ends { display: flex; justify-content: space-between; color: #7a859c; font-size: .78rem; margin-top: 2px; }
+    .control-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 0; border-radius: 13px; padding: 11px 15px; font-weight: 850; transition: transform .15s, box-shadow .15s, background .15s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--blue); color: white; box-shadow: 0 6px 14px rgba(56,103,214,.18); }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-light { background: white; color: var(--blue-dark); border: 1px solid #dce5f6; }
+    .btn-light:hover { background: #f0f4ff; }
+    .btn-small { padding: 8px 11px; font-size: .9rem; }
+    .explain-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 22px; }
+    .explain-item { display: flex; align-items: flex-start; gap: 11px; padding: 14px; background: #fbfcff; border: 1px solid var(--line); border-radius: 16px; }
+    .explain-icon { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 11px; background: #fff2ce; font-size: 1.1rem; }
+    .explain-item p { color: var(--muted); font-size: .91rem; line-height: 1.4; margin: 3px 0 0; }
+    .timeline { margin-top: 24px; padding: 18px; border-radius: 18px; background: #f8faff; border: 1px solid #e8eef9; }
+    .timeline-bar { height: 15px; border-radius: 999px; overflow: hidden; display: flex; margin: 12px 0 8px; background: #eee; }
+    .segment { height: 100%; }
+    .night { background: #6677a8; flex: 6; }
+    .morning { background: #f6cc67; flex: 6; }
+    .afternoon { background: #ff9a67; flex: 6; }
+    .evening { background: #53618f; flex: 6; }
+    .timeline-labels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; font-size: .78rem; color: var(--muted); text-align: center; }
+    .timeline-marker { margin-top: 12px; padding: 10px 12px; background: white; border: 1px solid #e6ebf5; border-radius: 12px; font-weight: 750; color: #465675; line-height: 1.4; }
+    .timeline-marker strong { color: var(--blue-dark); }
+    .quiz-layout { display: grid; grid-template-columns: minmax(250px, .8fr) minmax(320px, 1.2fr); gap: 25px; align-items: center; }
+    .quiz-clock-box { display: flex; flex-direction: column; align-items: center; padding: 4px 0; }
+    .quiz-clock-box .clock-wrap { width: min(100%, 320px); }
+    .question-tag { display: inline-block; padding: 6px 10px; background: #fff3d8; color: #94620a; font-size: .8rem; font-weight: 900; border-radius: 999px; margin-bottom: 10px; }
+    .question { font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.3; font-weight: 900; margin: 0 0 17px; }
+    .answer-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+    .answer { padding: 14px 12px; background: #f8faff; border: 2px solid #e4eaf6; border-radius: 15px; color: var(--ink); text-align: left; font-weight: 850; }
+    .answer:hover:not(:disabled) { border-color: #9bb2ef; background: #f1f5ff; }
+    .answer:disabled { cursor: default; opacity: 1; }
+    .answer.correct { border-color: #54b58a; background: var(--green-soft); color: #116b4a; }
+    .answer.wrong { border-color: #e18b86; background: var(--red-soft); color: #9e3836; }
+    .answer small { display: block; font-size: .78rem; font-weight: 650; color: #73809b; margin-top: 3px; }
+    .feedback { min-height: 58px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #f7f9fd; color: #596781; line-height: 1.45; }
+    .feedback.good { background: var(--green-soft); color: #126847; }
+    .feedback.bad { background: var(--red-soft); color: #963c3a; }
+    .quiz-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .score { color: var(--muted); font-weight: 800; font-size: .92rem; }
+    .mode-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+    .mode-btn { border: 1px solid #dfe6f5; color: #596781; background: #fff; padding: 9px 13px; border-radius: 999px; font-weight: 800; }
+    .mode-btn.active { color: white; background: #253e70; border-color: #253e70; }
+    .set-controls { margin-top: 14px; width: min(100%, 320px); display: grid; gap: 10px; }
+    .set-controls .control-card { padding: 12px; }
+    .set-controls .control-head { margin-bottom: 5px; }
+    .special-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+    .special-note { padding: 18px; border-radius: 18px; background: #f8faff; border: 1px solid #e7edf8; }
+    .special-note .big-time { font-size: 2rem; font-weight: 950; color: var(--blue-dark); letter-spacing: .03em; margin: 8px 0; }
+    .special-note p { color: var(--muted); line-height: 1.5; margin: 6px 0; }
+    .tips-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+    .tip { padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: white; }
+    .tip-number { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--blue-soft); color: var(--blue-dark); font-weight: 950; margin-bottom: 11px; }
+    .tip p { color: var(--muted); line-height: 1.5; margin: 5px 0 0; }
+    .conversion { margin-top: 18px; padding: 20px; background: #fffaf0; border: 1px solid #f3e7c9; border-radius: 20px; }
+    .conversion-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .conversion-table td { padding: 9px 10px; border-bottom: 1px solid #f0e5cc; }
+    .conversion-table tr:last-child td { border-bottom: 0; }
+    .conversion-table td:first-child { font-weight: 900; color: #7c5a19; width: 100px; }
+    .footnote { text-align: center; color: #7d879b; font-size: .82rem; margin: 22px 0 0; }
+    .hidden { display: none !important; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #9bb5ff; outline-offset: 3px; }
+    @media (max-width: 760px) {
+      .learn-grid, .quiz-layout, .special-layout { grid-template-columns: 1fr; }
+      .learn-grid { gap: 10px; }
+      .clock-wrap { width: min(80vw, 330px); }
+      .quiz-clock-box .clock-wrap { width: min(70vw, 280px); }
+      .panel-title { display: block; }
+      .explain-strip, .tips-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .shell { width: min(100% - 20px, 1120px); padding-top: 18px; }
+      .answer-grid { grid-template-columns: 1fr 1fr; }
+      .answer { padding: 12px 9px; }
+      .timeline-labels { font-size: .68rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="eyebrow">Mon petit atelier de l'heure</div>
+      <h1>J'apprends à lire l'heure ! 🕒</h1>
+      <p>Découvre les aiguilles, comprends le matin et l'après-midi, puis entraîne-toi avec des petits défis.</p>
+    </header>
+
+    <nav class="tabs" aria-label="Les activités">
+      <button class="tab active" data-view="decouvrir" type="button">🔎 Découvrir</button>
+      <button class="tab" data-view="exercices" type="button">⭐ Exercices</button>
+      <button class="tab" data-view="astuces" type="button">💡 Astuces</button>
+    </nav>
+
+    <section class="view active" id="view-decouvrir">
+      <div class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>Fais tourner les aiguilles</h2>
+            <p class="sub">Déplace les curseurs pour changer l'heure et observe ce qui se passe sur l'horloge.</p>
+          </div>
+        </div>
+        <div class="learn-grid">
+          <div class="clock-zone">
+            <div class="clock-wrap">
+              <svg class="clock" id="demoClock" viewBox="0 0 300 300" role="img" aria-label="Horloge analogique">
+                <circle class="clock-face" cx="150" cy="150" r="137"></circle>
+                <g id="demoTicks"></g>
+                <g id="demoNumbers"></g>
+                <line id="demoHourHand" class="hand-hour" x1="150" y1="150" x2="150" y2="91"></line>
+                <line id="demoMinuteHand" class="hand-minute" x1="150" y1="150" x2="150" y2="43"></line>
+                <circle class="hand-center" cx="150" cy="150" r="8"></circle>
+              </svg>
+            </div>
+            <div class="time-readout" aria-live="polite">
+              <div class="time-readings">
+                <div class="time-reading"><span>Format 24 h</span><strong class="digital" id="demoDigital">08:00</strong></div>
+                <div class="time-reading"><span>Format 12 h</span><strong class="digital-12" id="demoTwelveHour">8:00 du matin</strong></div>
+              </div>
+              <div class="period"><span class="period-dot"></span><span id="demoPeriod">Le matin</span></div>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="control-card">
+              <div class="control-head"><label for="hourSlider">L'heure</label><span class="value-pill" id="hourValue">08 h</span></div>
+              <input id="hourSlider" type="range" min="0" max="23" step="1" value="8" aria-label="Choisir l'heure, de 0 à 23">
+              <div class="range-ends"><span>0 h (minuit)</span><span>12 h (midi)</span><span>23 h</span></div>
+            </div>
+            <div class="control-card">
+              <div class="control-head"><label for="minuteSlider">Les minutes</label><span class="value-pill" id="minuteValue">00 min</span></div>
+              <input id="minuteSlider" type="range" min="0" max="59" step="1" value="0" aria-label="Choisir les minutes, de 0 à 59">
+              <div class="range-ends"><span>00</span><span>15</span><span>30</span><span>45</span><span>59</span></div>
+            </div>
+            <div class="control-actions">
+              <button class="btn btn-light" id="minusFive" type="button">− 5 min</button>
+              <button class="btn btn-light" id="plusFive" type="button">+ 5 min</button>
+              <button class="btn btn-primary" id="randomTime" type="button">🎲 Heure au hasard</button>
+            </div>
+            <div class="control-card">
+              <h3>Observe le moment de la journée</h3>
+              <p class="sub" id="dayExplanation">À 08:00, il est le matin.</p>
+              <p class="sub" style="margin-top:8px">Sur une horloge à aiguilles, le cadran revient toujours de 1 à 12. C'est l'heure numérique qui nous aide à savoir si c'est le matin ou l'après-midi.</p>
+            </div>
+          </div>
+        </div>
+        <div class="explain-strip">
+          <div class="explain-item"><div class="explain-icon">🕐</div><div><strong>La petite aiguille</strong><p>Elle indique les heures. Elle avance doucement vers le chiffre suivant.</p></div></div>
+          <div class="explain-item"><div class="explain-icon">➜</div><div><strong>La grande aiguille</strong><p>Elle indique les minutes. Un tour complet correspond à 60 minutes, donc à une heure.</p></div></div>
+        </div>
+        <div class="timeline">
+          <strong>La journée en 24 heures</strong>
+          <p class="sub" style="margin-top:4px">Une journée complète va de 00:00 à 24:00.</p>
+          <div class="timeline-bar" aria-label="Nuit, matin, après-midi et soir">
+            <div class="segment night" title="Nuit : 0 h à 6 h"></div>
+            <div class="segment morning" title="Matin : 6 h à 12 h"></div>
+            <div class="segment afternoon" title="Après-midi : 12 h à 18 h"></div>
+            <div class="segment evening" title="Soir : 18 h à 24 h"></div>
+          </div>
+          <div class="timeline-labels"><span>🌙 Nuit<br>00 h – 06 h</span><span>🌅 Matin<br>06 h – 12 h</span><span>☀️ Après-midi<br>12 h – 18 h</span><span>🌆 Soir<br>18 h – 24 h</span></div>
+          <div class="timeline-marker" id="timelineMarker">L'aiguille indique <strong>08:00</strong> : c'est le matin.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-exercices">
+      <div class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>À toi de jouer !</h2>
+            <p class="sub">Choisis un défi. Tu peux recommencer autant de fois que tu le souhaites.</p>
+          </div>
+        </div>
+        <div class="mode-row" aria-label="Choisir un exercice">
+          <button class="mode-btn active" data-mode="read" type="button">Lire l'horloge</button>
+          <button class="mode-btn" data-mode="set" type="button">Régler les aiguilles</button>
+          <button class="mode-btn" data-mode="special" type="button">Minuit et minuit passé</button>
+        </div>
+
+        <div id="readMode" class="quiz-layout">
+          <div class="quiz-clock-box">
+            <div class="question-tag">DÉFI 1 · OBSERVE</div>
+            <div class="clock-wrap">
+              <svg class="clock" id="quizClock" viewBox="0 0 300 300" role="img" aria-label="Horloge à lire">
+                <circle class="clock-face" cx="150" cy="150" r="137"></circle>
+                <g id="quizTicks"></g>
+                <g id="quizNumbers"></g>
+                <line id="quizHourHand" class="hand-hour" x1="150" y1="150" x2="150" y2="91"></line>
+                <line id="quizMinuteHand" class="hand-minute" x1="150" y1="150" x2="150" y2="43"></line>
+                <circle class="hand-center" cx="150" cy="150" r="8"></circle>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <p class="question" id="readQuestion">Quelle heure est-il ? Choisis la bonne réponse.</p>
+            <div class="answer-grid" id="readAnswers"></div>
+            <div class="feedback" id="readFeedback" aria-live="polite">Regarde d'abord la grande aiguille pour compter les minutes.</div>
+            <div class="quiz-footer">
+              <span class="score" id="readScore">Bonnes réponses : 0</span>
+              <button class="btn btn-primary" id="nextRead" type="button">Question suivante →</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="setMode" class="quiz-layout hidden">
+          <div class="quiz-clock-box">
+            <div class="question-tag">DÉFI 2 · MANIPULE</div>
+            <div class="clock-wrap">
+              <svg class="clock" id="setClock" viewBox="0 0 300 300" role="img" aria-label="Horloge à régler">
+                <circle class="clock-face" cx="150" cy="150" r="137"></circle>
+                <g id="setTicks"></g>
+                <g id="setNumbers"></g>
+                <line id="setHourHand" class="hand-hour" x1="150" y1="150" x2="150" y2="91"></line>
+                <line id="setMinuteHand" class="hand-minute" x1="150" y1="150" x2="150" y2="43"></line>
+                <circle class="hand-center" cx="150" cy="150" r="8"></circle>
+              </svg>
+            </div>
+            <div class="set-controls">
+              <div class="control-card">
+                <div class="control-head"><label for="setHour">Petite aiguille : heure</label><span class="value-pill" id="setHourValue">3 h</span></div>
+                <input id="setHour" type="range" min="0" max="23" value="3" step="1">
+              </div>
+              <div class="control-card">
+                <div class="control-head"><label for="setMinute">Grande aiguille : minutes</label><span class="value-pill" id="setMinuteValue">00 min</span></div>
+                <input id="setMinute" type="range" min="0" max="59" value="0" step="1">
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="question" id="setQuestion">Place les aiguilles sur 15:00.</p>
+            <p class="sub" style="margin-bottom:14px">Déplace les deux curseurs jusqu'à ce que l'horloge montre l'heure demandée.</p>
+            <div class="feedback" id="setFeedback" aria-live="polite">Astuce : pour 15:00, la grande aiguille est sur le 12 et la petite sur le 3.</div>
+            <div class="quiz-footer">
+              <span class="score" id="setScore">Heures réussies : 0</span>
+              <div class="control-actions"><button class="btn btn-light" id="resetSet" type="button">Recommencer</button><button class="btn btn-primary" id="checkSet" type="button">Vérifier ✓</button></div>
+            </div>
+            <button class="btn btn-primary" id="nextSet" type="button" style="margin-top:12px">Nouvelle heure →</button>
+          </div>
+        </div>
+
+        <div id="specialMode" class="special-layout hidden">
+          <div class="special-note">
+            <div class="question-tag">DÉFI 3 · LE JOUR CHANGE</div>
+            <h3>Une journée a 24 heures</h3>
+            <div class="big-time">00:00 (24 h) = 12:00 (12 h)</div>
+            <p><strong>00:00 en format 24 h</strong> correspond à <strong>12:00 en format 12 h</strong> : c'est minuit, le début d'une journée.</p>
+            <p><strong>24:00 en format 24 h</strong> désigne la fin de cette même journée. C'est le même instant que <strong>00:00 (24 h), ou 12:00 (12 h), le lendemain</strong>.</p>
+            <p style="font-size:.84rem">* Dans la vie courante, on écrit généralement 00:00 pour minuit. 24:00 sert parfois à indiquer la fin d'une journée dans un horaire.</p>
+          </div>
+          <div>
+            <p class="question" id="specialQuestion">Juste après 23:59, quelle heure est-il ?</p>
+            <div class="answer-grid" id="specialAnswers"></div>
+            <div class="feedback" id="specialFeedback" aria-live="polite">Pense au moment où une journée se termine et où la suivante commence.</div>
+            <div class="quiz-footer">
+              <span class="score" id="specialScore">Bonnes réponses : 0</span>
+              <button class="btn btn-primary" id="nextSpecial" type="button">Autre question →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-astuces">
+      <div class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>Les astuces pour ne plus se tromper</h2>
+            <p class="sub">Quelques repères simples à retenir en regardant l'horloge.</p>
+          </div>
+        </div>
+        <div class="tips-grid">
+          <article class="tip"><div class="tip-number">1</div><h3>Commence par la grande aiguille</h3><p>Chaque grand chiffre vaut 5 minutes : sur le 1 = 5 min, sur le 2 = 10 min, sur le 3 = 15 min… sur le 12 = 00 min ou 60 min, c'est-à-dire une heure pile.</p></article>
+          <article class="tip"><div class="tip-number">2</div><h3>Regarde ensuite la petite aiguille</h3><p>Elle avance progressivement. À 4 h 30, elle est à mi-chemin entre le 4 et le 5 : elle n'est déjà plus exactement sur le 4.</p></article>
+          <article class="tip"><div class="tip-number">3</div><h3>Le cadran fait deux tours par jour</h3><p>Le 8 peut vouloir dire 08:00 le matin ou 20:00 le soir. Pour savoir lequel, pense à ce que tu fais : petit-déjeuner ou dîner ?</p></article>
+          <article class="tip"><div class="tip-number">4</div><h3>Après midi, ajoute 12</h3><p>Pour passer de l'heure de l'après-midi au format 24 h, ajoute 12 aux heures de 1 à 11 : 2 h de l'après-midi devient 14:00, 7 h du soir devient 19:00.</p></article>
+          <article class="tip"><div class="tip-number">5</div><h3>Le midi et minuit sont des repères</h3><p>12:00, c'est midi. 00:00, c'est minuit et le début d'un nouveau jour. Attention : 12:00 n'est pas minuit !</p></article>
+          <article class="tip"><div class="tip-number">6</div><h3>Compte les minutes de 5 en 5</h3><p>En partant du 12 : 12 = 00, 1 = 05, 2 = 10, 3 = 15, 4 = 20… Tu peux aussi compter de 5 en 5 à voix haute.</p></article>
+        </div>
+        <div class="conversion">
+          <h3>Passer du cadran à l'heure numérique</h3>
+          <p class="sub">Voici quelques exemples pour bien voir la différence entre le matin et l'après-midi.</p>
+          <table class="conversion-table">
+            <tbody>
+              <tr><td><strong>Format 24 h</strong></td><td><strong>Format 12 h</strong></td></tr>
+              <tr><td>07:00</td><td>7:00 du matin</td></tr>
+              <tr><td>12:00</td><td>12:00 (midi)</td></tr>
+              <tr><td>14:00</td><td>2:00 de l'après-midi</td></tr>
+              <tr><td>19:30</td><td>7:30 du soir</td></tr>
+              <tr><td>00:00</td><td>12:00 (minuit)</td></tr>
+              <tr><td>24:00</td><td>12:00 (minuit, le lendemain)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <p class="footnote">Astuce : entraîne-toi quelques minutes chaque jour. Tu peux utiliser cette page sur ordinateur, tablette ou téléphone.</p>
+  </main>
+
+  <script>
+    // Crée les graduations et les chiffres sur chacun des cadrans.
+    function buildClock(prefix) {
+      const ticks = document.getElementById(prefix + 'Ticks');
+      const numbers = document.getElementById(prefix + 'Numbers');
+      for (let i = 0; i < 60; i++) {
+        const angle = i * Math.PI / 30;
+        const inner = i % 5 === 0 ? 121 : 127;
+        const outer = 132;
+        const x1 = 150 + inner * Math.sin(angle);
+        const y1 = 150 - inner * Math.cos(angle);
+        const x2 = 150 + outer * Math.sin(angle);
+        const y2 = 150 - outer * Math.cos(angle);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x1.toFixed(2)); line.setAttribute('y1', y1.toFixed(2));
+        line.setAttribute('x2', x2.toFixed(2)); line.setAttribute('y2', y2.toFixed(2));
+        line.setAttribute('class', i % 5 === 0 ? 'clock-tick major' : 'clock-tick');
+        ticks.appendChild(line);
+      }
+      for (let n = 1; n <= 12; n++) {
+        const angle = n * Math.PI / 6;
+        const x = 150 + 101 * Math.sin(angle);
+        const y = 150 - 101 * Math.cos(angle);
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', x.toFixed(2)); text.setAttribute('y', y.toFixed(2));
+        text.setAttribute('class', 'clock-number'); text.textContent = n;
+        numbers.appendChild(text);
+      }
+    }
+
+    function pad(value) { return String(value).padStart(2, '0'); }
+    function periodFor(hour) {
+      if (hour < 6) return { label: 'La nuit', detail: 'C’est la nuit, avant 6 heures du matin.' };
+      if (hour < 12) return { label: 'Le matin', detail: 'C’est le matin, avant midi.' };
+      if (hour < 18) return { label: "L'après-midi", detail: "C’est l’après-midi, après midi." };
+      return { label: 'Le soir', detail: 'C’est le soir.' };
+    }
+    function timeText(hour, minute) { return pad(hour) + ':' + pad(minute); }
+    // Convertit une heure du format 24 h en lecture naturelle du format 12 h.
+    function twelveHourText(hour, minute) {
+      const hour12 = hour % 12 || 12;
+      const clock = hour12 + ':' + pad(minute);
+      if (hour === 0) return minute === 0 ? '12:00 (minuit)' : clock + ' après minuit';
+      if (hour < 12) return clock + ' du matin';
+      if (hour === 12) return minute === 0 ? '12:00 (midi)' : clock + ' de l’après-midi';
+      if (hour < 18) return clock + ' de l’après-midi';
+      return clock + ' du soir';
+    }
+    function timePairText(hour, minute) {
+      return '24 h : ' + timeText(hour, minute) + ' ; 12 h : ' + twelveHourText(hour, minute);
+    }
+    function setClock(prefix, hour, minute) {
+      const hourHand = document.getElementById(prefix + 'HourHand');
+      const minuteHand = document.getElementById(prefix + 'MinuteHand');
+      const hourAngle = (hour % 12) * 30 + minute * 0.5;
+      const minuteAngle = minute * 6;
+      hourHand.setAttribute('transform', 'rotate(' + hourAngle + ' 150 150)');
+      minuteHand.setAttribute('transform', 'rotate(' + minuteAngle + ' 150 150)');
+      const svg = document.getElementById(prefix === 'demo' ? 'demoClock' : prefix === 'quiz' ? 'quizClock' : 'setClock');
+      svg.setAttribute('aria-label', 'Horloge : ' + timePairText(hour, minute));
+    }
+
+    // Onglets principaux.
+    document.querySelectorAll('.tab').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(item => item.classList.toggle('active', item === button));
+        document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.id === 'view-' + button.dataset.view));
+      });
+    });
+
+    // Horloge de découverte : de 00:00 à 23:59.
+    let demoHour = 8;
+    let demoMinute = 0;
+    const hourSlider = document.getElementById('hourSlider');
+    const minuteSlider = document.getElementById('minuteSlider');
+    function updateDemo() {
+      setClock('demo', demoHour, demoMinute);
+      const time = timeText(demoHour, demoMinute);
+      const period = periodFor(demoHour);
+      document.getElementById('demoDigital').textContent = time;
+      document.getElementById('demoTwelveHour').textContent = twelveHourText(demoHour, demoMinute);
+      document.getElementById('demoPeriod').textContent = period.label;
+      document.getElementById('hourValue').textContent = pad(demoHour) + ' h';
+      document.getElementById('minuteValue').textContent = pad(demoMinute) + ' min';
+      document.getElementById('dayExplanation').textContent = timePairText(demoHour, demoMinute) + '. ' + (demoHour === 0 && demoMinute === 0 ? 'C’est minuit, le début du jour.' : demoHour === 12 && demoMinute === 0 ? 'C’est midi.' : period.detail);
+      document.getElementById('timelineMarker').innerHTML = 'L’aiguille indique <strong>' + time + '</strong> : ' + twelveHourText(demoHour, demoMinute) + ' (' + period.label.toLowerCase() + ').';
+    }
+    hourSlider.addEventListener('input', () => { demoHour = Number(hourSlider.value); updateDemo(); });
+    minuteSlider.addEventListener('input', () => { demoMinute = Number(minuteSlider.value); updateDemo(); });
+    function setDemo(hour, minute) {
+      const total = ((hour * 60 + minute) % 1440 + 1440) % 1440;
+      demoHour = Math.floor(total / 60); demoMinute = total % 60;
+      hourSlider.value = demoHour; minuteSlider.value = demoMinute; updateDemo();
+    }
+    document.getElementById('minusFive').addEventListener('click', () => setDemo(demoHour, demoMinute - 5));
+    document.getElementById('plusFive').addEventListener('click', () => setDemo(demoHour, demoMinute + 5));
+    document.getElementById('randomTime').addEventListener('click', () => setDemo(Math.floor(Math.random() * 24), Math.floor(Math.random() * 12) * 5));
+
+    // Exercices : lecture de l'heure, choix multiples.
+    let readTarget = { hour: 8, minute: 25 };
+    let readCorrect = 0;
+    let readAnswered = false;
+    let readOptionValues = [];
+    function randomTime() { return { hour: Math.floor(Math.random() * 24), minute: Math.floor(Math.random() * 12) * 5 }; }
+    function makeReadOptions(target) {
+      const values = new Set([target.hour * 60 + target.minute]);
+      while (values.size < 4) {
+        let candidate;
+        const choice = Math.random();
+        if (choice < .55) candidate = target.hour * 60 + ((target.minute + (Math.random() < .5 ? 5 : -5) * (1 + Math.floor(Math.random() * 4) * 5) + 1440) % 60);
+        else if (choice < .82) candidate = ((target.hour + (Math.random() < .5 ? 12 : 1 + Math.floor(Math.random() * 5))) % 24) * 60 + target.minute;
+        else candidate = Math.floor(Math.random() * 24) * 60 + Math.floor(Math.random() * 12) * 5;
+        values.add((candidate + 1440) % 1440);
+      }
+      return Array.from(values).sort(() => Math.random() - .5);
+    }
+    function newReadQuestion() {
+      readTarget = randomTime(); readAnswered = false;
+      setClock('quiz', readTarget.hour, readTarget.minute);
+      document.getElementById('readQuestion').textContent = 'Quelle heure est-il ? Choisis la bonne réponse.';
+      document.getElementById('readFeedback').className = 'feedback';
+      document.getElementById('readFeedback').textContent = 'Regarde d’abord la grande aiguille pour compter les minutes.';
+      readOptionValues = makeReadOptions(readTarget);
+      const answers = document.getElementById('readAnswers'); answers.innerHTML = '';
+      readOptionValues.forEach(value => {
+        const hour = Math.floor(value / 60); const minute = value % 60;
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'answer';
+        button.innerHTML = '<span>24 h : ' + timeText(hour, minute) + '</span><small>12 h : ' + twelveHourText(hour, minute) + '</small>';
+        button.addEventListener('click', () => chooseReadAnswer(button, value));
+        answers.appendChild(button);
+      });
+    }
+    function chooseReadAnswer(button, value) {
+      if (readAnswered) return;
+      readAnswered = true;
+      const correct = readTarget.hour * 60 + readTarget.minute;
+      const buttons = Array.from(document.querySelectorAll('#readAnswers .answer'));
+      buttons.forEach((item, index) => {
+        item.disabled = true;
+        if (readOptionValues[index] === correct) item.classList.add('correct');
+      });
+      const feedback = document.getElementById('readFeedback');
+      if (value === correct) {
+        readCorrect++;
+        feedback.className = 'feedback good';
+        feedback.textContent = 'Bravo ! 🎉 Tu as bien lu les deux aiguilles : ' + timePairText(readTarget.hour, readTarget.minute) + '.';
+      } else {
+        button.classList.add('wrong');
+        feedback.className = 'feedback bad';
+        feedback.textContent = 'Ce n’est pas tout à fait ça. La bonne réponse est ' + timePairText(readTarget.hour, readTarget.minute) + '. La grande aiguille indique ' + readTarget.minute + ' minutes.';
+      }
+      document.getElementById('readScore').textContent = 'Bonnes réponses : ' + readCorrect;
+    }
+    document.getElementById('nextRead').addEventListener('click', newReadQuestion);
+
+    // Exercice de réglage des aiguilles.
+    let setTarget = { hour: 15, minute: 0 };
+    let setHour = 3; let setMinute = 0; let setCorrect = 0; let setAnswered = false;
+    const setHourInput = document.getElementById('setHour');
+    const setMinuteInput = document.getElementById('setMinute');
+    function updateSetClock() {
+      setClock('set', setHour, setMinute);
+      document.getElementById('setHourValue').textContent = pad(setHour) + ' h';
+      document.getElementById('setMinuteValue').textContent = pad(setMinute) + ' min';
+    }
+    setHourInput.addEventListener('input', () => { setHour = Number(setHourInput.value); updateSetClock(); });
+    setMinuteInput.addEventListener('input', () => { setMinute = Number(setMinuteInput.value); updateSetClock(); });
+    function newSetQuestion() {
+      setTarget = randomTime(); setAnswered = false;
+      document.getElementById('setQuestion').textContent = 'Place les aiguilles sur ' + timePairText(setTarget.hour, setTarget.minute) + '.';
+      document.getElementById('setFeedback').className = 'feedback';
+      document.getElementById('setFeedback').textContent = 'À toi de régler la petite aiguille pour les heures et la grande pour les minutes.';
+      setHour = 3; setMinute = 0; setHourInput.value = 3; setMinuteInput.value = 0; updateSetClock();
+    }
+    document.getElementById('checkSet').addEventListener('click', () => {
+      if (setAnswered) return;
+      const feedback = document.getElementById('setFeedback');
+      if (setHour === setTarget.hour && setMinute === setTarget.minute) {
+        setAnswered = true; setCorrect++;
+        feedback.className = 'feedback good';
+        feedback.textContent = 'Bravo ! 🌟 Tu as placé les aiguilles correctement : ' + timePairText(setTarget.hour, setTarget.minute) + '.';
+        document.getElementById('setScore').textContent = 'Heures réussies : ' + setCorrect;
+      } else {
+        feedback.className = 'feedback bad';
+        feedback.textContent = 'Pas encore. Tu as réglé ' + timePairText(setHour, setMinute) + '. Vérifie la position des deux aiguilles et réessaie.';
+      }
+    });
+    document.getElementById('resetSet').addEventListener('click', () => { setHour = 3; setMinute = 0; setHourInput.value = 3; setMinuteInput.value = 0; updateSetClock(); document.getElementById('setFeedback').className = 'feedback'; document.getElementById('setFeedback').textContent = 'Les aiguilles sont revenues au point de départ. Réessaie !'; });
+    document.getElementById('nextSet').addEventListener('click', newSetQuestion);
+
+    // Quiz sur le passage à minuit et le format 24 heures.
+    const specialQuestions = [
+      { q: 'Juste après 23:59, quelle heure est-il ?', a: ['00:00','12:00','24:59','23:60'], correct: 0, why: 'Après 23:59, la journée est terminée : le nouveau jour commence à 00:00 en format 24 h, soit 12:00 (minuit) en format 12 h.' },
+      { q: 'Que signifie 24:00 dans un horaire ?', a: ['Le début de la journée','La fin de la journée','Midi','Une heure après midi'], correct: 1, why: '24:00 en format 24 h désigne la fin de la journée. C’est le même instant que 00:00 en format 24 h, ou 12:00 (minuit) en format 12 h, le lendemain.' },
+      { q: 'Quelle heure correspond à midi ?', a: ['00:00','12:00','24:00','02:00'], correct: 1, why: '12:00 en format 24 h, c’est 12:00 en format 12 h : midi. Minuit correspond à 00:00 en format 24 h, soit 12:00 en format 12 h.' },
+      { q: 'Il est 00:15. Que vient-il de se passer ?', a: ['Le jour vient de commencer','Il est midi quinze','La journée se termine','Il est 12 h 15'], correct: 0, why: '00:15 en format 24 h, c’est 12:15 après minuit en format 12 h : le nouveau jour a commencé.' },
+      { q: 'Un cinéma ferme à 24:00. Cela veut dire qu’il ferme…', a: ['à midi','à minuit, à la fin de la journée','à 4 heures du matin','à 20 heures'], correct: 1, why: 'Dans cet horaire, 24:00 en format 24 h signifie la toute fin de la journée : c’est 12:00 (minuit) en format 12 h, juste avant 00:00 le lendemain.' },
+      { q: '20:00, c’est…', a: ['8 heures du matin','10 heures du soir','8 heures du soir','midi'], correct: 2, why: '20 − 12 = 8 : 20:00 en format 24 h correspond à 8:00 du soir en format 12 h.' }
+    ];
+    let specialIndex = 0; let specialCorrect = 0; let specialAnswered = false;
+    function newSpecialQuestion() {
+      const item = specialQuestions[specialIndex]; specialAnswered = false;
+      document.getElementById('specialQuestion').textContent = item.q;
+      document.getElementById('specialFeedback').className = 'feedback';
+      document.getElementById('specialFeedback').textContent = 'Prends ton temps pour réfléchir au début et à la fin d’une journée.';
+      const area = document.getElementById('specialAnswers'); area.innerHTML = '';
+      item.a.forEach((answer, index) => {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'answer'; button.textContent = answer;
+        button.addEventListener('click', () => chooseSpecialAnswer(button, index)); area.appendChild(button);
+      });
+    }
+    function chooseSpecialAnswer(button, index) {
+      if (specialAnswered) return; specialAnswered = true;
+      const item = specialQuestions[specialIndex];
+      const buttons = Array.from(document.querySelectorAll('#specialAnswers .answer'));
+      buttons.forEach((element, i) => { element.disabled = true; if (i === item.correct) element.classList.add('correct'); });
+      const feedback = document.getElementById('specialFeedback');
+      if (index === item.correct) {
+        specialCorrect++; feedback.className = 'feedback good'; feedback.textContent = 'Exact ! 🎉 ' + item.why;
+        document.getElementById('specialScore').textContent = 'Bonnes réponses : ' + specialCorrect;
+      } else {
+        button.classList.add('wrong'); feedback.className = 'feedback bad'; feedback.textContent = 'La bonne réponse était « ' + item.a[item.correct] + ' ». ' + item.why;
+      }
+    }
+    document.getElementById('nextSpecial').addEventListener('click', () => { specialIndex = (specialIndex + 1) % specialQuestions.length; newSpecialQuestion(); });
+
+    // Changer de type d'exercice.
+    document.querySelectorAll('.mode-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(item => item.classList.toggle('active', item === button));
+        ['read', 'set', 'special'].forEach(mode => document.getElementById(mode + 'Mode').classList.toggle('hidden', mode !== button.dataset.mode));
+        if (button.dataset.mode === 'read') newReadQuestion();
+        if (button.dataset.mode === 'set') newSetQuestion();
+        if (button.dataset.mode === 'special') { specialIndex = 0; newSpecialQuestion(); }
+      });
+    });
+
+    // Initialisation des trois cadrans et des premières questions.
+    ['demo', 'quiz', 'set'].forEach(buildClock);
+    updateDemo();
+    newReadQuestion();
+    updateSetClock();
+    specialIndex = 0; newSpecialQuestion();
+  </script>
+</body>
+</html>
