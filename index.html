@@ -31,7 +31,23 @@
     }
     button, input { font: inherit; }
     button { cursor: pointer; }
-    .shell { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; }
+    .shell { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 132px 0 56px; }
+    .live-clock-widget {
+      position: fixed; z-index: 50; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+      display: flex; align-items: center; gap: 10px; width: 286px; padding: 10px 13px;
+      color: var(--ink); background: rgba(255,255,255,.96); border: 1px solid #dfe7f5;
+      border-radius: 18px; box-shadow: 0 8px 26px rgba(43,62,105,.16); backdrop-filter: blur(10px);
+    }
+    .live-clock-face { width: 76px; flex: 0 0 76px; }
+    .live-clock-face .clock { filter: none; }
+    .hand-second { stroke: #e05b53; stroke-width: 2.8; stroke-linecap: round; }
+    .live-clock-info { min-width: 0; }
+    .live-clock-label { color: var(--muted); font-size: .68rem; font-weight: 900; letter-spacing: .08em; }
+    .live-clock-24 { display: flex; align-items: baseline; gap: 7px; color: var(--blue-dark); font-size: 1.35rem; line-height: 1.2; font-weight: 950; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .live-clock-24 strong { font-weight: 950; }
+    .live-clock-12 { display: flex; align-items: baseline; gap: 7px; margin-top: 3px; font-size: .78rem; font-weight: 800; line-height: 1.25; }
+    .live-format { flex: 0 0 25px; color: var(--muted); font-size: .65rem; font-weight: 900; }
+    .live-clock-date { margin-top: 4px; color: var(--muted); font-size: .68rem; }
     header { text-align: center; margin: 4px 0 24px; }
     .eyebrow { color: var(--blue); font-size: .82rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
     h1 { margin: 7px 0 8px; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.04em; }
@@ -140,6 +156,11 @@
     .hidden { display: none !important; }
     button:focus-visible, input:focus-visible { outline: 3px solid #9bb5ff; outline-offset: 3px; }
     @media (max-width: 760px) {
+      .shell { padding-top: 124px; }
+      .live-clock-widget { width: 260px; gap: 8px; padding: 8px 10px; }
+      .live-clock-face { width: 64px; flex-basis: 64px; }
+      .live-clock-24 { font-size: 1.2rem; }
+      .live-clock-12 { font-size: .74rem; }
       .learn-grid, .quiz-layout, .special-layout { grid-template-columns: 1fr; }
       .learn-grid { gap: 10px; }
       .clock-wrap { width: min(80vw, 330px); }
@@ -148,7 +169,8 @@
       .explain-strip, .tips-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 420px) {
-      .shell { width: min(100% - 20px, 1120px); padding-top: 18px; }
+      .shell { width: min(100% - 20px, 1120px); padding-top: 124px; }
+      .live-clock-widget { width: min(252px, calc(100vw - 20px)); }
       .answer-grid { grid-template-columns: 1fr 1fr; }
       .answer { padding: 12px 9px; }
       .timeline-labels { font-size: .68rem; }
@@ -156,6 +178,26 @@
   </style>
 </head>
 <body>
+  <aside class="live-clock-widget" aria-label="Horloge en temps réel">
+    <div class="live-clock-face">
+      <svg class="clock" id="liveClock" viewBox="0 0 300 300" role="img" aria-label="Heure actuelle sur une horloge à aiguilles">
+        <circle class="clock-face" cx="150" cy="150" r="137"></circle>
+        <g id="liveTicks"></g>
+        <g id="liveNumbers"></g>
+        <line id="liveHourHand" class="hand-hour" x1="150" y1="150" x2="150" y2="91"></line>
+        <line id="liveMinuteHand" class="hand-minute" x1="150" y1="150" x2="150" y2="43"></line>
+        <line id="liveSecondHand" class="hand-second" x1="150" y1="164" x2="150" y2="39"></line>
+        <circle class="hand-center" cx="150" cy="150" r="8"></circle>
+      </svg>
+    </div>
+    <div class="live-clock-info" aria-live="off">
+      <div class="live-clock-label">HEURE LOCALE · EN DIRECT</div>
+      <div class="live-clock-24"><span class="live-format">24 h</span><strong id="liveDigital24">--:--:--</strong></div>
+      <div class="live-clock-12"><span class="live-format">12 h</span><span id="liveDigital12">--:--</span></div>
+      <div class="live-clock-date" id="liveClockDate">--</div>
+    </div>
+  </aside>
+
   <main class="shell">
     <header>
       <div class="eyebrow">Mon petit atelier de l'heure</div>
@@ -423,14 +465,29 @@
     function timePairText(hour, minute) {
       return '24 h : ' + timeText(hour, minute) + ' ; 12 h : ' + twelveHourText(hour, minute);
     }
-    function setClock(prefix, hour, minute) {
+    // Petite horloge réelle : elle utilise l'heure locale du navigateur (iPad, ordinateur ou téléphone).
+    function updateLiveClock() {
+      const now = new Date();
+      const hour = now.getHours();
+      const minute = now.getMinutes();
+      const second = now.getSeconds();
+      setClock('live', hour, minute, second);
+      document.getElementById('liveDigital24').textContent = timeText(hour, minute) + ':' + pad(second);
+      document.getElementById('liveDigital12').textContent = twelveHourText(hour, minute);
+      document.getElementById('liveClockDate').textContent = new Intl.DateTimeFormat('fr-FR', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      }).format(now);
+    }
+    function setClock(prefix, hour, minute, second = 0) {
       const hourHand = document.getElementById(prefix + 'HourHand');
       const minuteHand = document.getElementById(prefix + 'MinuteHand');
-      const hourAngle = (hour % 12) * 30 + minute * 0.5;
-      const minuteAngle = minute * 6;
+      const hourAngle = (hour % 12) * 30 + minute * 0.5 + second / 120;
+      const minuteAngle = minute * 6 + second * 0.1;
       hourHand.setAttribute('transform', 'rotate(' + hourAngle + ' 150 150)');
       minuteHand.setAttribute('transform', 'rotate(' + minuteAngle + ' 150 150)');
-      const svg = document.getElementById(prefix === 'demo' ? 'demoClock' : prefix === 'quiz' ? 'quizClock' : 'setClock');
+      const secondHand = document.getElementById(prefix + 'SecondHand');
+      if (secondHand) secondHand.setAttribute('transform', 'rotate(' + (second * 6) + ' 150 150)');
+      const svg = document.getElementById(prefix + 'Clock');
       svg.setAttribute('aria-label', 'Horloge : ' + timePairText(hour, minute));
     }
 
@@ -609,8 +666,14 @@
       });
     });
 
-    // Initialisation des trois cadrans et des premières questions.
-    ['demo', 'quiz', 'set'].forEach(buildClock);
+    // Initialisation des cadrans pédagogiques et de l'horloge en temps réel.
+    ['demo', 'quiz', 'set', 'live'].forEach(buildClock);
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) updateLiveClock();
+    });
+    window.addEventListener('pageshow', updateLiveClock);
     updateDemo();
     newReadQuestion();
     updateSetClock();
